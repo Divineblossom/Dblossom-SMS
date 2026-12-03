@@ -433,3 +433,66 @@ body.portal-page[data-role="teacher"] .teacher-profile-details>div{display:flex;
 body.portal-page[data-role="teacher"] .teacher-profile-details span{font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 body.portal-page[data-role="teacher"] .teacher-profile-details strong{font-size:14px;color:#172033;overflow-wrap:anywhere}
 @media(max-width:700px){body.portal-page[data-role="teacher"] .teacher-profile-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Student portal: mobile-first layout and result-release cards. */
+body.portal-page[data-role="student"] .student-compact-header{padding:10px 14px!important}
+body.portal-page[data-role="student"] .student-compact-header .inner{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+body.portal-page[data-role="student"] .student-compact-header .portal-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+body.portal-page[data-role="student"] .student-compact-header .portal-brand img{width:38px;height:38px;flex:0 0 38px;object-fit:contain}
+body.portal-page[data-role="student"] .student-compact-header .portal-brand h1{font-size:clamp(14px,2.4vw,19px);line-height:1.2;overflow-wrap:anywhere}
+body.portal-page[data-role="student"] .student-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto}
+body.portal-page[data-role="student"] .student-header-actions .btn{min-height:40px;padding:8px 12px;white-space:nowrap}
+body.portal-page[data-role="student"] .student-compact-body{width:min(1400px,100%);margin:0 auto;padding:18px 16px 36px}
+body.portal-page[data-role="student"] #student-panel{min-width:0;width:100%}
+body.portal-page[data-role="student"] #portal-header-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(1400px,calc(100% - 32px));margin:10px auto;padding:12px;background:#fff;border:1px solid #dbe4ef;border-radius:14px;box-shadow:0 8px 22px rgba(15,23,42,.07)}
+body.portal-page[data-role="student"] #portal-header-menu[hidden]{display:none!important}
+body.portal-page[data-role="student"] #portal-header-menu button{display:flex;align-items:center;justify-content:flex-start;min-width:0;min-height:42px;padding:9px 11px;border:1px solid #dbe4ef;border-radius:9px;background:#f8fafc;color:#17375e;text-align:left;font-size:13px;font-weight:700;white-space:normal}
+body.portal-page[data-role="student"] #portal-header-menu button.active{background:#17375e!important;color:#fff!important;border-color:#17375e}
+body.portal-page[data-role="student"] .student-results-card{min-width:0;overflow:hidden}
+body.portal-page[data-role="student"] .student-result-release-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.portal-page[data-role="student"] .student-result-release-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px;border:1px solid #dbe4ef;border-radius:13px;background:linear-gradient(180deg,#fff,#f8fbff)}
+body.portal-page[data-role="student"] .student-result-release-card h3{margin:0;color:#17375e;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+body.portal-page[data-role="student"] .student-result-release-card p{margin:0;color:#64748b;font-size:14px}
+body.portal-page[data-role="student"] .student-result-release-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body.portal-page[data-role="student"] .student-result-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800}
+body.portal-page[data-role="student"] .student-result-status.is-paid{background:#dcfce7;color:#166534}
+body.portal-page[data-role="student"] .student-result-status.is-unpaid{background:#fff4d6;color:#8a5a00}
+body.portal-page[data-role="student"] .student-result-subject-count{font-size:11px;color:#64748b}
+body.portal-page[data-role="student"] .student-result-release-card .btn{width:100%;min-height:44px;margin-top:auto}
+body.portal-page[data-role="student"] .student-results-card .result-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.portal-page[data-role="student"] .student-results-card .result-filters .btn{min-height:46px}
+@media(max-width:680px){
+ body.portal-page[data-role="student"] .student-compact-header{padding:8px 9px!important}
+ body.portal-page[data-role="student"] .student-compact-header .inner{gap:6px}
+ body.portal-page[data-role="student"] .student-compact-header .portal-brand{gap:6px}
+ body.portal-page[data-role="student"] .student-compact-header .portal-brand img{width:29px;height:29px;flex-basis:29px}
+ body.portal-page[data-role="student"] .student-compact-header .portal-brand h1{font-size:12px;white-space:nowrap}
+ body.portal-page[data-role="student"] .student-header-actions{gap:4px}
+ body.portal-page[data-role="student"] .student-header-actions .btn{min-height:34px;padding:6px 8px;font-size:11px}
+ body.portal-page[data-role="student"] .student-compact-body{padding:10px 8px 28px}
+ body.portal-page[data-role="student"] #portal-header-menu{grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100% - 16px);margin:7px auto;padding:8px;gap:6px}
+ body.portal-page[data-role="student"] #portal-header-menu button{min-height:40px;padding:8px;font-size:11px}
+ body.portal-page[data-role="student"] .student-results-card{padding:14px;margin-bottom:12px;border-radius:13px}
+ body.portal-page[data-role="student"] .student-results-card .section-head{align-items:flex-start;flex-direction:column;gap:8px}
+ body.portal-page[data-role="student"] .student-results-card .section-head h2{font-size:20px}
+ body.portal-page[data-role="student"] .student-results-card .result-filters{grid-template-columns:minmax(0,1fr)}
+ body.portal-page[data-role="student"] .student-results-card .result-filters input,body.portal-page[data-role="student"] .student-results-card .result-filters select{width:100%;min-width:0;min-height:46px;box-sizing:border-box;font-size:16px}
+ body.portal-page[data-role="student"] .student-result-release-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ body.portal-page[data-role="student"] .student-result-release-card{padding:13px}
+ body.portal-page[data-role="student"] .dashboard-card{padding:14px;border-radius:13px}
+ body.portal-page[data-role="student"] .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body.portal-page[data-role="student"] .stat{padding:11px}
+ body.portal-page[data-role="student"] .cards.three,body.portal-page[data-role="student"] .cards.two,body.portal-page[data-role="student"] .dashboard-grid{grid-template-columns:minmax(0,1fr)!important}
+ body.portal-page[data-role="student"] .table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ body.portal-page[data-role="student"] .data-table{min-width:600px}
+ body.portal-page[data-role="student"] .report-wrap{padding:10px;overflow-x:auto}
+ body.portal-page[data-role="student"] .portal-dashboard-header .portal-head-row{gap:6px}
+ body.portal-page[data-role="student"] .portal-dashboard-header .portal-head-row>div{min-width:0}
+}
+@media(max-width:380px){
+ body.portal-page[data-role="student"] .student-compact-header .portal-brand h1{font-size:10px}
+ body.portal-page[data-role="student"] .student-header-actions .btn{padding:5px 6px;font-size:10px}
+ body.portal-page[data-role="student"] .student-result-release-card-top{align-items:flex-start;flex-direction:column}
+ body.portal-page[data-role="student"] .stats{grid-template-columns:minmax(0,1fr)}
+}
