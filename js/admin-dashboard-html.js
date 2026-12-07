@@ -1,4 +1,5 @@
 import{alertAction,confirmAction,promptAction}from"./portal-dialogs.js?v=20261010-final-audit-1";
+import{buildResultReport,resultReportStyles,printResultReport,downloadResultReport}from"./result-report.js?v=20261207-a4-unified-1";
 (function () {
   "use strict";
   const sections = [
@@ -134,73 +135,21 @@ import{alertAction,confirmAction,promptAction}from"./portal-dialogs.js?v=2026101
   async function printAdminStudentResults(studentId,rows){
     const student=rows.find(x=>String(x.student_id)===String(studentId))?.students;
     if(!student)return alertAction("Student details are not available.",{title:"Cannot view result",danger:true});
-    const escHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    const ordered=[...rows].sort((a,b)=>String(a.terms?.academic_sessions?.name||"").localeCompare(String(b.terms?.academic_sessions?.name||""))||String(a.terms?.name||"").localeCompare(String(b.terms?.name||""))||String(a.subjects?.name||"").localeCompare(String(b.subjects?.name||"")));
-    const total=ordered.reduce((n,x)=>n+Number(x.total_score||0),0),max=ordered.length*100,pct=max?Math.round(total/max*10000)/100:0;
-    document.getElementById("admin-result-view-modal")?.remove();
-    const modal=document.createElement("div");
-    modal.id="admin-result-view-modal";
-    modal.className="admin-result-view-backdrop";
-    modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Student academic result");
-    const trs=ordered.map(x=>'<tr><td>'+escHtml(x.subjects?.name||"—")+'</td><td>'+escHtml(x.terms?.name||"—")+'</td><td>'+escHtml(x.terms?.academic_sessions?.name||"—")+'</td><td>'+escHtml(x.ca_score)+'</td><td>'+escHtml(x.exam_score)+'</td><td>'+escHtml(x.total_score)+'</td><td>'+escHtml(x.grade)+'</td></tr>').join("");
-    modal.innerHTML='<style>.admin-result-view-backdrop{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.admin-result-view-card{width:min(100%,1050px);max-height:94dvh;overflow:auto;background:#fff;color:#172033;border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.3)}.admin-result-view-toolbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0}.admin-result-view-toolbar strong{font-size:15px}.admin-result-view-toolbar button{border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}.admin-result-view-close{background:#e2e8f0;color:#172033}.admin-result-view-print{background:#17375e;color:#fff}.admin-result-view-content{padding:24px}.admin-result-letterhead{text-align:center;border-bottom:3px solid #17375e;padding:0 0 16px;margin-bottom:18px}.admin-result-letterhead img{width:76px;height:76px;object-fit:contain}.admin-result-letterhead h1{font-size:23px;margin:7px 0 4px;color:#17375e}.admin-result-letterhead p{margin:3px 0;color:#475569}.admin-result-student-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px 20px;margin:16px 0}.admin-result-view-content table{width:100%;border-collapse:collapse}.admin-result-view-content th,.admin-result-view-content td{border:1px solid #cbd5e1;padding:8px;text-align:center;font-size:13px}.admin-result-view-content th{background:#17375e;color:#fff}.admin-result-view-content th:first-child,.admin-result-view-content td:first-child{text-align:left}.admin-result-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.admin-result-summary>div{border:1px solid #cbd5e1;border-radius:8px;padding:12px}.admin-result-summary strong{display:block;font-size:21px;margin-top:5px;color:#17375e}.admin-result-readonly-note{margin-top:18px;color:#64748b;font-size:12px}@media(max-width:640px){.admin-result-view-backdrop{padding:0;align-items:flex-end}.admin-result-view-card{max-height:96dvh;border-radius:16px 16px 0 0}.admin-result-view-content{padding:15px 12px}.admin-result-letterhead h1{font-size:18px}.admin-result-view-content th,.admin-result-view-content td{padding:6px 4px;font-size:10px}.admin-result-student-meta{grid-template-columns:1fr;gap:7px}.admin-result-summary{grid-template-columns:1fr}}@media print{body>*:not(#admin-result-view-modal){display:none!important}#admin-result-view-modal{position:static!important;display:block!important;background:#fff!important;padding:0!important;overflow:visible!important}#admin-result-view-modal .admin-result-view-card{max-height:none!important;overflow:visible!important;box-shadow:none!important;border-radius:0!important}#admin-result-view-modal .admin-result-view-toolbar{display:none!important}#admin-result-view-modal .admin-result-view-content{padding:0!important}@page{size:A4 portrait;margin:12mm}}</style><div class="admin-result-view-card"><div class="admin-result-view-toolbar"><strong>Student Result · Read-only</strong><div><button type="button" class="admin-result-view-print" id="admin-result-print">Print</button> <button type="button" class="admin-result-view-close" id="admin-result-close">✕ Close</button></div></div><div class="admin-result-view-content"><header class="admin-result-letterhead"><img src="/logo.jpeg" alt="D’Blossom school logo"><h1>D’Blossom Model Private Schools</h1><p>Abeokuta, Ogun State, Nigeria</p><h2>STUDENT ACADEMIC RESULT</h2></header><div class="admin-result-student-meta"><div><b>Student:</b> '+escHtml(student.full_name)+'</div><div><b>Admission No.:</b> '+escHtml(student.admission_number||"—")+'</div><div><b>Class:</b> '+escHtml(student.classes?.name||"—")+'</div><div><b>Subject records:</b> '+ordered.length+'</div></div><div style="overflow-x:auto"><table><thead><tr><th>Subject</th><th>Term</th><th>Session</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th></tr></thead><tbody>'+trs+'</tbody></table></div><div class="admin-result-summary"><div><span>Total Score</span><strong>'+total+'</strong></div><div><span>Average / Percentage</span><strong>'+pct+'%</strong></div></div><p class="admin-result-readonly-note">Administrator view — results are read-only.</p></div></div>';
-    document.body.append(modal);
-    const close=()=>modal.remove();
-    modal.querySelector("#admin-result-close").addEventListener("click",close);
-    modal.addEventListener("click",e=>{if(e.target===modal)close()});
-    modal.querySelector("#admin-result-print").addEventListener("click",()=>window.print());
-    const onKey=e=>{if(e.key==="Escape"&&document.getElementById("admin-result-view-modal")){close();document.removeEventListener("keydown",onKey)}};
-    document.addEventListener("keydown",onKey);
-    modal.querySelector("#admin-result-close").addEventListener("click",()=>document.removeEventListener("keydown",onKey),{once:true});
+    const first=rows[0]||{};
+    try{
+      const html=resultReportStyles()+buildResultReport({student,rows,term:first.terms?.name,session:first.terms?.academic_sessions?.name});
+      document.getElementById("admin-result-view-modal")?.remove();
+      const modal=document.createElement("div");modal.id="admin-result-view-modal";modal.className="admin-result-view-backdrop";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+      modal.innerHTML='<style>.admin-result-view-backdrop{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}.admin-result-view-card{width:min(100%,950px);max-height:95dvh;overflow:auto;background:#fff;border-radius:14px;padding:18px}.admin-result-view-toolbar{position:sticky;top:-18px;display:flex;justify-content:flex-end;gap:8px;background:#fff;padding:0 0 12px;z-index:2}.admin-result-view-toolbar button{border:0;border-radius:7px;padding:9px 14px;font-weight:700}.admin-result-view-print{background:#17375e;color:white}.admin-result-view-close{background:#e2e8f0;color:#172033}@media print{body>*:not(#admin-result-view-modal){display:none!important}#admin-result-view-modal{position:static;background:white;padding:0;display:block}#admin-result-view-modal .admin-result-view-card{max-height:none;overflow:visible;padding:0}#admin-result-view-modal .admin-result-view-toolbar{display:none}}@media(max-width:600px){.admin-result-view-backdrop{padding:0;align-items:flex-end}.admin-result-view-card{max-height:96dvh;border-radius:14px 14px 0 0;padding:12px}}</style><div class="admin-result-view-card"><div class="admin-result-view-toolbar"><button type="button" class="admin-result-view-print" id="admin-result-print">Print</button><button type="button" class="admin-result-view-close" id="admin-result-close">✕ Close</button></div>'+html+'</div>';
+      document.body.append(modal);modal.querySelector("#admin-result-close").onclick=()=>modal.remove();modal.addEventListener("click",event=>{if(event.target===modal)modal.remove()});modal.querySelector("#admin-result-print").onclick=()=>window.print();
+    }catch(error){alertAction(error.message||"Could not open the result.",{title:"Cannot view result",danger:true})}
   }
   async function downloadAdminStudentResults(studentId,rows){
     const student=rows.find(x=>String(x.student_id)===String(studentId))?.students;
     if(!student)return alertAction("Student details are not available.",{title:"Cannot download result",danger:true});
-    const JsPDF=window.jspdf?.jsPDF;
-    if(!JsPDF)return alertAction("The PDF service is not ready. Refresh the page and try again.",{title:"PDF download unavailable",danger:true});
-    const doc=new JsPDF({orientation:"portrait",unit:"mm",format:"a4"});
-    const pageWidth=doc.internal.pageSize.getWidth(),margin=12,usable=pageWidth-margin*2;
-    const safe=value=>String(value??"—").replace(/\s+/g," ").trim()||"—";
-    const total=rows.reduce((sum,item)=>sum+Number(item.total_score||0),0);
-    const percentage=rows.length?Math.round((total/rows.length)*100)/100:0;
-    const sessionName=item=>item.terms?.academic_sessions?.name||"—";
-    doc.setFillColor(23,55,94);doc.rect(0,0,pageWidth,43,"F");
-    const addImageFromUrl=async(url,xPos,yPos,width,height)=>{if(!url)return;try{const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||img.width;canvas.height=img.naturalHeight||img.height;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);doc.addImage(canvas.toDataURL("image/jpeg",0.9),"JPEG",xPos,yPos,width,height);}catch(_){/* Keep PDF generation working if an optional image is unavailable. */}};
-    await addImageFromUrl("/logo.jpeg",margin,5,15,15);
-    await addImageFromUrl(student.passport_photo_url,pageWidth-margin-15,5,15,18);
-    doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(17);
-    doc.text("D’BLOSSOM MODEL PRIVATE SCHOOLS",pageWidth/2,15,{align:"center"});
-    doc.setFont("helvetica","normal");doc.setFontSize(9);
-    doc.text("Abeokuta, Ogun State, Nigeria",pageWidth/2,22,{align:"center"});
-    doc.setFont("helvetica","bold");doc.setFontSize(13);
-    doc.text("STUDENT ACADEMIC RESULT",pageWidth/2,34,{align:"center"});
-    doc.setTextColor(25,35,50);doc.setFont("helvetica","normal");doc.setFontSize(10);
-    let y=53;
-    const details=[["Student",safe(student.full_name)],["Admission No.",safe(student.admission_number)],["Class",safe(student.classes?.name)],["Subjects recorded",String(rows.length)]];
-    details.forEach((item,index)=>{const col=index%2,row=Math.floor(index/2),x=margin+col*(usable/2);doc.setFont("helvetica","bold");doc.text(item[0]+":",x,y+row*9);doc.setFont("helvetica","normal");doc.text(item[1],x+27,y+row*9,{maxWidth:usable/2-29});});
-    y+=25;
-    const headers=["Subject","Term","Session","CA","Exam","Total","Grade"],widths=[49,25,31,17,19,18,18],xPositions=[];
-    let x=margin;widths.forEach(w=>{xPositions.push(x);x+=w;});
-    const drawHeader=()=>{doc.setFillColor(23,55,94);doc.rect(margin,y,usable,9,"F");doc.setTextColor(255,255,255);doc.setFont("helvetica","bold");doc.setFontSize(8);headers.forEach((label,i)=>doc.text(label,xPositions[i]+2,y+6));doc.setTextColor(25,35,50);y+=9;};
-    drawHeader();doc.setFont("helvetica","normal");doc.setFontSize(8);
-    rows.forEach((item,index)=>{
-      const values=[safe(item.subjects?.name),safe(item.terms?.name),safe(sessionName(item)),safe(item.ca_score),safe(item.exam_score),safe(item.total_score),safe(item.grade)];
-      const wrapped=values.map((value,i)=>doc.splitTextToSize(value,widths[i]-4));
-      const rowHeight=Math.max(9,...wrapped.map(lines=>lines.length*3.5+3));
-      if(y+rowHeight>280){doc.addPage();y=16;drawHeader();doc.setFont("helvetica","normal");doc.setFontSize(8);}
-      if(index%2===0){doc.setFillColor(242,246,250);doc.rect(margin,y,usable,rowHeight,"F");}
-      doc.setDrawColor(190,200,212);doc.rect(margin,y,usable,rowHeight);
-      let cursor=margin;widths.forEach((w,i)=>{if(i>0)doc.line(cursor,y,cursor,y+rowHeight);wrapped[i].forEach((line,j)=>doc.text(line,cursor+2,y+4+j*3.5));cursor+=w;});y+=rowHeight;
-    });
-    y+=8;if(y>265){doc.addPage();y=20;}
-    doc.setFillColor(235,241,248);doc.roundedRect(margin,y,usable,22,2,2,"F");
-    doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(23,55,94);
-    doc.text("TOTAL SCORE",margin+5,y+8);doc.text(String(total),margin+5,y+16);
-    doc.text("AVERAGE / PERCENTAGE",margin+usable/2,y+8);doc.text(percentage.toFixed(2)+"%",margin+usable/2,y+16);
-    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(90,100,112);
-    doc.text("Official school result record · Generated from the Administrator Portal",pageWidth/2,287,{align:"center"});
-    const filename=safe(student.full_name).replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"")||"student";
-    doc.save("DBlossom-Result-"+filename+".pdf");
+    const first=rows[0]||{},filename="DBlossom-Result-"+String(student.full_name||"student").replace(/[^a-z0-9]+/gi,"-")+".pdf";
+    try{await downloadResultReport({student,rows,term:first.terms?.name,session:first.terms?.academic_sessions?.name},filename)}
+    catch(error){alertAction(error.message||"PDF download failed.",{title:"Download unavailable",danger:true})}
   }
   async function loadPromotions(){
     main.innerHTML=card("Student Promotions",'<p class="portal-muted">Promotion uses each student’s average across recorded subject results for the selected term. Students with an overall average of exactly 50% or above qualify, provided a next class exists. Final class SS3 is not automatically moved.</p><div class="form-grid"><label class="field">Term<select id="promotion-term" required><option value="">Choose term</option></select></label><div class="form-actions"><button type="button" class="btn navy-btn" id="promotion-preview">Preview eligible students</button></div></div><div id="promotion-preview-results"><p class="portal-muted">Choose a term and preview the eligible students before applying any changes.</p></div>');
