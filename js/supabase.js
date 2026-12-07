@@ -1,1 +1,87 @@
-import {getConfig} from "./config.js";let clientPromise;export async function getSupabase(){if(!clientPromise){clientPromise=getConfig().then(c=>{if(!window.supabase?.createClient)throw new Error("Supabase client library is unavailable");return window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})});}return clientPromise}export async function getSession(){const sb=await getSupabase();return (await sb.auth.getSession()).data.session}export async function signOut(){const sb=await getSupabase();try{const{error}=await sb.auth.signOut({scope:"local"});if(error)console.warn("Portal local sign-out returned an error:",error.message)}finally{try{sessionStorage.removeItem("dblossom_student_record_id")}catch{}location.replace("/")}}export function esc(value){return String(value??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+import {getConfig} from "./config.js";
+
+let clientPromise;
+let libraryPromise;
+
+function loadSupabaseLibrary(){
+  if(window.supabase?.createClient)return Promise.resolve(window.supabase);
+  if(libraryPromise)return libraryPromise;
+
+  const sources=[
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ];
+
+  libraryPromise=(async()=>{
+    let lastError;
+    for(const src of sources){
+      try{
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src=src;
+          script.async=true;
+          script.crossOrigin="anonymous";
+          script.onload=()=>{
+            if(window.supabase?.createClient)resolve();
+            else reject(new Error("Supabase library loaded without its client API."));
+          };
+          script.onerror=()=>{
+            script.remove();
+            reject(new Error("Could not load the Supabase client library."));
+          };
+          document.head.appendChild(script);
+        });
+        return window.supabase;
+      }catch(error){
+        lastError=error;
+      }
+    }
+    throw lastError||new Error("Supabase client library is unavailable. Check your internet connection and reload.");
+  })().catch(error=>{
+    libraryPromise=null;
+    throw error;
+  });
+
+  return libraryPromise;
+}
+
+export async function getSupabase(){
+  if(!clientPromise){
+    clientPromise=(async()=>{
+      const [config,library]=await Promise.all([getConfig(),loadSupabaseLibrary()]);
+      if(!config?.url||!config?.key)throw new Error("Supabase configuration is incomplete.");
+      if(!library?.createClient)throw new Error("Supabase client library is unavailable.");
+      return library.createClient(config.url,config.key,{
+        auth:{
+          persistSession:true,
+          autoRefreshToken:true,
+          detectSessionInUrl:true
+        }
+      });
+    })().catch(error=>{
+      clientPromise=null;
+      throw error;
+    });
+  }
+  return clientPromise;
+}
+
+export async function getSession(){
+  const sb=await getSupabase();
+  return (await sb.auth.getSession()).data.session;
+}
+
+export async function signOut(){
+  const sb=await getSupabase();
+  try{
+    const{error}=await sb.auth.signOut({scope:"local"});
+    if(error)console.warn("Portal local sign-out returned an error:",error.message);
+  }finally{
+    try{sessionStorage.removeItem("dblossom_student_record_id")}catch{}
+    location.replace("/");
+  }
+}
+
+export function esc(value){
+  return String(value??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
