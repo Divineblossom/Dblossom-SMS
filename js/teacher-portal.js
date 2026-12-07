@@ -59,7 +59,7 @@ async function editResults(panel,students,subjects,terms,all,school,subjectExclu
  const sid=panel.querySelector('[name="student"]').value,term=panel.querySelector('[name="term"]').value,session=panel.querySelector('[name="session"]').value.trim();
  if(!sid||!term||!session)return toast("Select student, term and session.","error");
  const termRecord=terms.find(x=>x.name===term&&x.academic_sessions?.name===session);
- const selectedStudent=students.find(x=>x.id===sid),excludedIds=new Set(subjectExclusions.filter(x=>x.student_id===sid&&x.term_name===term&&x.session_name===session).map(x=>x.subject_id)),classSubjects=subjects.filter(x=>(!x.class_id||x.class_id===selectedStudent?.class_id)&&!excludedIds.has(x.id));
+ const selectedStudent=students.find(x=>x.id===sid),sessionKey=session.replace(/\s+/g,""),excludedIds=new Set(subjectExclusions.filter(x=>x.student_id===sid&&x.term_name===term&&x.session_name===sessionKey).map(x=>x.subject_id)),classSubjects=subjects.filter(x=>(!x.class_id||x.class_id===selectedStudent?.class_id)&&!excludedIds.has(x.id));
  const saved=all.filter(x=>x.student_id===sid&&x.term===term&&x.session===session),savedBySubject=new Map(saved.map(x=>[x.subject_id,x]));
  let rows=classSubjects.map(subject=>{const old=savedBySubject.get(subject.id);return{id:old?.id,subject_id:subject.id,name:subject.name,ca:Number(old?.ca_score||0),exam:Number(old?.exam_score||0)};});
 
