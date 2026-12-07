@@ -1,5 +1,5 @@
 import{alertAction,confirmAction,promptAction}from"./portal-dialogs.js?v=20261010-final-audit-1";
-import{buildResultReport,resultReportStyles,printResultReport,downloadResultReport}from"./result-report.js?v=20261207-a4-unified-1";
+import{buildResultReport,resultReportStyles,printResultReport,downloadResultReport}from"./result-report.js?v=20261207-a4-unified-2";
 (function () {
   "use strict";
   const sections = [
