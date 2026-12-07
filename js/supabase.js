@@ -8,8 +8,8 @@ function loadSupabaseLibrary(){
   if(libraryPromise)return libraryPromise;
 
   const sources=[
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-    "https://unpkg.com/@supabase/supabase-js@2"
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
   ];
 
   libraryPromise=(async()=>{
@@ -18,17 +18,20 @@ function loadSupabaseLibrary(){
       try{
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
+          let settled=false;
+          const finish=error=>{
+            if(settled)return;
+            settled=true;
+            clearTimeout(timeout);
+            if(error){script.remove();reject(error);}
+            else resolve();
+          };
+          const timeout=setTimeout(()=>finish(new Error("Timed out loading the Supabase client library.")),12000);
           script.src=src;
           script.async=true;
           script.crossOrigin="anonymous";
-          script.onload=()=>{
-            if(window.supabase?.createClient)resolve();
-            else reject(new Error("Supabase library loaded without its client API."));
-          };
-          script.onerror=()=>{
-            script.remove();
-            reject(new Error("Could not load the Supabase client library."));
-          };
+          script.onload=()=>window.supabase?.createClient?finish():finish(new Error("Supabase library loaded without its client API."));
+          script.onerror=()=>finish(new Error("Could not load the Supabase client library from "+new URL(src).hostname+"."));
           document.head.appendChild(script);
         });
         return window.supabase;
