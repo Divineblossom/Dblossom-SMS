@@ -598,3 +598,14 @@ body.portal-page[data-role="parent"] .parent-mobile-quick-actions strong{font-si
 body.portal-page[data-role="parent"] .parent-mobile-quick-actions small{color:#718096;font-size:11px;line-height:1.35}
 }
 @media(min-width:761px){body.portal-page[data-role="parent"] .parent-mobile-drawer{display:none!important}body.portal-page[data-role="parent"] .parent-mobile-bottom-nav{display:none!important}body.portal-page[data-role="parent"] .parent-mobile-quick-actions{display:none!important}}
+
+/* Final responsive ordering and desktop menu fallback. */
+@media(max-width:760px){
+body.portal-page[data-role="parent"] #parent-panel .dashboard-shell>.dashboard-card:not(#parent-overview){order:4}
+body.portal-page[data-role="parent"] #parent-panel .dashboard-shell>.dashboard-grid{order:5}
+}
+@media(min-width:761px){
+body.portal-page[data-role="parent"] .parent-mobile-drawer:not([hidden]){display:flex!important;position:static;flex-direction:row;flex-wrap:wrap;gap:8px;width:auto;max-height:none;overflow:visible;margin:0;padding:12px 24px;border:0;border-radius:0;background:#fff;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+body.portal-page[data-role="parent"] .parent-mobile-drawer .parent-drawer-heading{display:none}
+body.portal-page[data-role="parent"] .parent-mobile-drawer a,body.portal-page[data-role="parent"] .parent-mobile-drawer>button:not(#parent-drawer-close){min-height:38px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#34445e}
+}
