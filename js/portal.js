@@ -2,7 +2,7 @@ import{enableBrowserNotifications}from"./browser-notifications.js?v=20261010-lea
 import{confirmAction,promptAction}from"./portal-dialogs.js?v=20261010-learning-materials-fix-1";
 const esc=value=>String(value??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 let supabaseModulePromise;
-const supabaseModule=()=>supabaseModulePromise||(supabaseModulePromise=import("./supabase.js?v=20261110-session-guard-1"));
+const supabaseModule=()=>supabaseModulePromise||(supabaseModulePromise=import("./supabase.js?v=20261207-teacher-supabase-retry-2"));
 const getSupabase=async()=> (await supabaseModule()).getSupabase();
 const getSession=async()=> (await supabaseModule()).getSession();
 const signOut=async()=> (await supabaseModule()).signOut();
@@ -190,7 +190,7 @@ function report(rows,s){const total=rows.reduce((a,x)=>a+Number(x.total_score||0
 async function downloadPdf(){const el=document.querySelector("#report-card");if(!el)return;try{await load("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js","html2canvas");await load("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js","jspdf");const canvas=await window.html2canvas(el,{scale:2,backgroundColor:"#fff",useCORS:true}),{jsPDF}=window.jspdf,pdf=new jsPDF("p","mm","a4"),w=210,page=297,h=canvas.height*w/canvas.width;let left=h,y=0,img=canvas.toDataURL("image/png");pdf.addImage(img,"PNG",0,y,w,h);left-=page;while(left>0){y-=page;pdf.addPage();pdf.addImage(img,"PNG",0,y,w,h);left-=page}pdf.save("D-Blossom-Result.pdf")}catch(e){toast("PDF could not be generated. Please try again.","error")}}
 const load=(src,key)=>new Promise((ok,no)=>{if(window[key])return ok();const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
 
-async function teacherDashboard(){const{renderTeacherPortal}=await import("./teacher-portal.js?v=20261111-chat-history-results-1");await renderTeacherPortal(dashboardView,shell)}
+async function teacherDashboard(){const{renderTeacherPortal}=await import("./teacher-portal.js?v=20261207-teacher-recent-results-2");await renderTeacherPortal(dashboardView,shell)}
 
 async function adminDashboard(){
  const existingPanel=document.querySelector("#admin-panel");
