@@ -1,6 +1,6 @@
 import{enableBrowserNotifications}from"./browser-notifications.js?v=20261010-learning-materials-fix-1";
 import{confirmAction,promptAction}from"./portal-dialogs.js?v=20261010-learning-materials-fix-1";
-import{buildResultReport,resultReportStyles,downloadResultReport}from"./result-report.js?v=20261207-a4-unified-1";
+import{buildResultReport,resultReportStyles,downloadResultReport}from"./result-report.js?v=20261207-a4-unified-2";
 const esc=value=>String(value??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 let supabaseModulePromise;
 const supabaseModule=()=>supabaseModulePromise||(supabaseModulePromise=import("./supabase.js?v=20261207-teacher-supabase-retry-2"));
