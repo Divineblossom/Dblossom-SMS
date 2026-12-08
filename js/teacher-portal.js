@@ -1,7 +1,7 @@
 import{getSession,esc,getSupabase}from"./supabase.js?v=20261207-teacher-supabase-retry-2";
 import{enableBrowserNotifications}from"./browser-notifications.js?v=20261010-final-audit-1";
 import{confirmAction,promptAction}from"./portal-dialogs.js?v=20261010-final-audit-1";
-import{printResultReport}from"./result-report.js?v=20261207-a4-unified-2";
+import{printResultReport}from"./result-report.js?v=20261208-a4-passport-1";
 const TERMS=["First Term","Second Term","Third Term"];
 const api=async(path,options={})=>{const s=await getSession();if(!s)throw Error("Your session has expired.");const r=await fetch(path,{...options,headers:{Authorization:"Bearer "+s.access_token,"content-type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed.");return d};
 const toast=(m,t="info")=>{const e=document.createElement("div");e.className="toast";e.dataset.type=t;e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),3000)};
