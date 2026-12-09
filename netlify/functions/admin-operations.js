@@ -263,11 +263,12 @@ exports.handler = async event => {
 
     if(type==="delete") {
       if(!id||!clean(b.table))return json(400,{error:"Record and table are required."});
-      const allowed=["students","teachers","results","events","gallery_images","subjects","admission_applications","announcements"];
+      const allowed=["students","teachers","results","events","gallery_images","subjects","admission_applications","announcements","fee_payments","result_access_payments"];
       if(!allowed.includes(b.table))return json(400,{error:"Deletion is not allowed for this table."});
       const {data:row,error:lookupError}=await db.from(b.table).select("*").eq("id",id).maybeSingle();
       if(lookupError)throw lookupError;
       if(!row)return json(404,{error:"Record not found."});
+      if(["fee_payments","result_access_payments"].includes(b.table)&&["paid","success","successful","completed","verified"].includes(String(row.status||"").toLowerCase()))return json(409,{error:"Verified payment records are protected and cannot be deleted."});
       // Preserve referential integrity when removing a student: the schema restricts
       // deleting rows that still have attendance or result records.
       if(b.table==="students"){
