@@ -405,3 +405,5 @@ async function deleteRecord(table,id,refresh){if(!await confirmAction("Delete th
 
 if(loginForm)login();render();
 window.addEventListener("pageshow",event=>{if(event.persisted&&role!=="admin")render().catch(error=>console.error("Portal session recheck failed:",error))});
+window.addEventListener("focus",()=>{if(role==="student")render().catch(error=>console.error("Student portal refresh failed:",error))});
+document.addEventListener("visibilitychange",()=>{if(role==="student"&&document.visibilityState==="visible")render().catch(error=>console.error("Student portal refresh failed:",error))});
