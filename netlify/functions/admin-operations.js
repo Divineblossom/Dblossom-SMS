@@ -268,7 +268,7 @@ exports.handler = async event => {
       const {data:row,error:lookupError}=await db.from(b.table).select("*").eq("id",id).maybeSingle();
       if(lookupError)throw lookupError;
       if(!row)return json(404,{error:"Record not found."});
-      if(["fee_payments","result_access_payments"].includes(b.table)&&["paid","success","successful","completed","verified"].includes(String(row.status||"").toLowerCase()))return json(409,{error:"Verified payment records are protected and cannot be deleted."});
+      if(["fee_payments","result_access_payments"].includes(b.table)&&(["paid","success","successful","completed","verified"].includes(String(row.status||"").toLowerCase())||String(row.paystack_status||"").toLowerCase()==="success"))return json(409,{error:"Verified payment records are protected and cannot be deleted."});
       // Preserve referential integrity when removing a student: the schema restricts
       // deleting rows that still have attendance or result records.
       if(b.table==="students"){
