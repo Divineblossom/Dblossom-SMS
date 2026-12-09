@@ -14,6 +14,7 @@ const routes = {
   "fee-pay-verify": () => require("../netlify/functions/fee-pay-verify.js"),
   "parent-data": () => require("../netlify/functions/parent-data.js"),
   "paystack-init": () => require("../netlify/functions/paystack-init.js"),
+  "paystack-reconcile": () => require("../netlify/functions/paystack-reconcile.js"),
   "paystack-verify": () => require("../netlify/functions/paystack-verify.js"),
   "paystack-webhook": () => require("../netlify/functions/paystack-webhook.js"),
   "portal-login": () => require("../netlify/functions/portal-login.js"),
@@ -45,7 +46,6 @@ async function readBody(req) {
   }
   const raw = Buffer.concat(chunks).toString("utf8");
   if (raw) return raw;
-  // Fallback for runtimes that already parsed the request body.
   if (typeof req.body === "string") return req.body;
   if (Buffer.isBuffer(req.body)) return req.body.toString("utf8");
   if (req.body && typeof req.body === "object") return JSON.stringify(req.body);
@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
     return send(res, 400, { error: "Invalid request URL." });
   }
 
-  const name = decodeURIComponent(url.pathname.replace(/^\/api\//, "").replace(/\/+$/, ""));
+  const name = decodeURIComponent(url.pathname.replace(/^\\/api\\//, "").replace(/\\/+$/, ""));
   if (!/^[A-Za-z0-9_-]+$/.test(name) || !Object.prototype.hasOwnProperty.call(routes, name)) {
     return send(res, 404, { error: "API route not found." });
   }
@@ -82,8 +82,6 @@ module.exports = async function handler(req, res) {
       if (value !== undefined && value !== null) res.setHeader(key, value);
     }
     res.statusCode = result?.statusCode || 200;
-    // Portal API responses contain user-specific records. Never allow browser,
-    // proxy, or CDN caches to reuse one account\u2019s dashboard for another.
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("Vary", "Authorization, Cookie");
