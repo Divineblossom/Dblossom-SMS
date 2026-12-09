@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
     return send(res, 400, { error: "Invalid request URL." });
   }
 
-  const name = decodeURIComponent(url.pathname.replace(/^\\/api\\//, "").replace(/\\/+$/, ""));
+  const name = decodeURIComponent(url.pathname.replace(/^\/api\//, "").replace(/\/+$/, ""));
   if (!/^[A-Za-z0-9_-]+$/.test(name) || !Object.prototype.hasOwnProperty.call(routes, name)) {
     return send(res, 404, { error: "API route not found." });
   }
