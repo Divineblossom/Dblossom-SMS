@@ -91,14 +91,15 @@ jobs:
               if(!value || /^(https?:|mailto:|tel:|javascript:|data:|#)/i.test(value) || /(?:\+esc\(|\+x\.|\$\{)/.test(value)) continue;
               const clean=value.split('?')[0].split('#')[0];
               if(!clean) continue;
+              const decoded=decodeURIComponent(clean);
               let target;
-              if(clean.startsWith('/')) target=path.join(root,clean);
-              else target=path.resolve(path.dirname(file),clean);
+              if(decoded.startsWith('/')) target=path.join(root,decoded);
+              else target=path.resolve(path.dirname(file),decoded);
               if(!fs.existsSync(target)){
                 const routeTarget={
                   '/admin':path.join(root,'admin','index.html'),
                   '/admin/':path.join(root,'admin','index.html')
-                }[clean];
+                }[decoded];
                 if(!routeTarget || !fs.existsSync(routeTarget))
                   errors.push(path.relative(root,file)+' -> '+value);
               }
