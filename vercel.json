@@ -6,7 +6,7 @@
   "functions": {
     "api/[name].js": {
       "maxDuration": 30,
-      "includeFiles": "netlify/functions/**"
+      "includeFiles": "{netlify/functions/**,supabase/migrations/**,supabase/backup/**}"
     }
   },
   "rewrites": [
