@@ -57,3 +57,5 @@ exports.handler=async event=>{
   return{statusCode:200,headers:{"content-type":"application/zip","content-disposition":'attachment; filename="DIVINE_BLOSSOM_BACKUP.zip"',"cache-control":"no-store, no-cache, must-revalidate, private","pragma":"no-cache","content-length":String(archive.length),"x-backup-complete":manifest.complete?"true":"false","x-backup-warning-count":String(warnings.length)},body:archive.toString("base64"),isBase64Encoded:true};
  }catch(e){console.error("school-backup:",e);return json(500,{error:e.message||"Backup could not be created."});}
 };
+
+module.exports._zipForTests = zip;
