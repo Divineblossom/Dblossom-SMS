@@ -79,20 +79,40 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
         '<div class="admin-overview-footer"><span class="admin-live-indicator"><i></i> Connected to protected school data</span><span>Last refreshed '+esc(new Date().toLocaleString("en-NG"))+'</span></div></div>';
       document.getElementById("refresh-overview").onclick=loadOverview;
       const backupButton=document.getElementById("download-school-backup");
-      backupButton.onclick=async()=>{
-        if(backupButton.disabled)return;
-        const original=backupButton.textContent;backupButton.disabled=true;backupButton.textContent="Preparing backup…";
-        try{
-          const response=await fetch("/api/school-backup",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/zip, application/json"}});
-          const contentType=response.headers.get("content-type")||"";
-          if(!response.ok||contentType.includes("application/json")){let result={};try{result=await response.json();}catch{}throw new Error(result.error||("Backup failed (HTTP "+response.status+")."));}
-          const blob=await response.blob();if(!blob.size)throw new Error("The backup service returned an empty file.");
-          const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-          const complete=response.headers.get("x-backup-complete")==="true",warnings=response.headers.get("x-backup-warning-count")||"0";
-          if(!complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open BACKUP_MANIFEST.json inside the ZIP and review the warnings before relying on it. Warning count: "+warnings+".");
-        }catch(error){alert("Backup could not be downloaded: "+error.message);}
-        finally{backupButton.disabled=false;backupButton.textContent=original;}
+      let preparedSchoolBackup=null,backupPreparationError=null,backupPreparationPromise=null;
+      backupButton.disabled=true;backupButton.textContent="Preparing in background…";
+      const prepareSchoolBackup=()=>{
+        if(backupPreparationPromise)return backupPreparationPromise;
+        backupPreparationPromise=(async()=>{
+          try{
+            const response=await fetch("/api/school-backup",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/zip, application/json"}});
+            const contentType=response.headers.get("content-type")||"";
+            if(!response.ok||contentType.includes("application/json")){let result={};try{result=await response.json();}catch{}throw new Error(result.error||("Backup preparation failed (HTTP "+response.status+")."));}
+            const blob=await response.blob();if(!blob.size)throw new Error("The backup service returned an empty file.");
+            preparedSchoolBackup={blob,complete:response.headers.get("x-backup-complete")==="true",warnings:response.headers.get("x-backup-warning-count")||"0",preparedAt:Date.now()};
+            backupPreparationError=null;backupButton.disabled=false;backupButton.textContent="⇩ Download Backup";
+            return preparedSchoolBackup;
+          }catch(error){
+            backupPreparationError=error;backupPreparationPromise=null;backupButton.disabled=false;backupButton.textContent="↻ Retry Backup Preparation";
+            backupButton.title=error.message||"Backup preparation failed";
+            return null;
+          }
+        })();
+        return backupPreparationPromise;
       };
+      backupButton.onclick=()=>{
+        if(preparedSchoolBackup){
+          const url=URL.createObjectURL(preparedSchoolBackup.blob),link=document.createElement("a");
+          link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),60000);
+          if(!preparedSchoolBackup.complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open 02_SUPABASE_RESTORE/BACKUP_MANIFEST.json and review its warnings. Warning count: "+preparedSchoolBackup.warnings+".");
+          return;
+        }
+        if(backupPreparationError){backupButton.disabled=true;backupButton.textContent="Preparing in background…";prepareSchoolBackup();}
+      };
+      // Prepare the archive as soon as the administrator overview is rendered,
+      // not after the administrator clicks Download.
+      prepareSchoolBackup();
       main.querySelectorAll("[data-quick-section]").forEach(b=>b.addEventListener("click",()=>openSection(b.dataset.quickSection)));
     }catch(e){
       main.innerHTML=card("Dashboard Overview",'<div class="portal-error"><strong>Live data could not be loaded.</strong><p>'+esc(e.message)+'</p><button class="btn navy-btn" id="retry-overview">Try again</button><p class="portal-muted">The dashboard could not retrieve its protected statistics. No sample figures are displayed.</p></div>');
