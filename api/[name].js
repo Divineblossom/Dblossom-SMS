@@ -89,7 +89,12 @@ module.exports = async function handler(req, res) {
     if (!res.getHeader("Content-Type")) {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
     }
-    res.end(result?.isBase64Encoded ? Buffer.from(result.body || "", "base64") : (result?.body ?? ""));
+    if (result?.isBase64Encoded) {
+      res.write(Buffer.from(result.body || "", "base64"));
+      res.end();
+      return;
+    }
+    res.end(result?.body ?? "");
   } catch (error) {
     console.error("Vercel API route " + name + " failed:", error);
     send(res, error?.status || 500, {
