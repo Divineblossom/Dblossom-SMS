@@ -72,12 +72,13 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
       ];
       main.innerHTML='<div class="admin-overview-shell">'+
         '<section class="admin-welcome-panel"><div><span class="admin-panel-kicker">SCHOOL OVERVIEW</span><h2>Welcome back, Administrator</h2><p>Your school at a glance. Review key figures, then jump straight into the work that needs your attention.</p></div><div class="admin-welcome-mark" aria-hidden="true">✦</div></section>'+
-        '<div class="admin-section-title"><div><span class="admin-panel-kicker">LIVE SNAPSHOT</span><h3>School statistics</h3><p>Figures supplied by the secure dashboard endpoint.</p></div><button class="btn navy-btn" id="refresh-overview" type="button">↻ Refresh data</button></div>'+
+        '<div class="admin-section-title"><div><span class="admin-panel-kicker">LIVE SNAPSHOT</span><h3>School statistics</h3><p>Figures supplied by the secure dashboard endpoint.</p></div><button class="btn navy-btn" id="refresh-overview" type="button">↻ Refresh data</button><button class="btn btn-outline" id="download-school-backup" type="button" title="Download the complete school backup">⇩ Download Backup</button></div>'+
         '<div class="admin-overview-stats">'+tiles.map(t=>'<article class="admin-overview-stat '+t[3]+'"><div class="admin-stat-top"><span>'+esc(t[0])+'</span><span class="admin-stat-icon" aria-hidden="true">'+t[2]+'</span></div><strong>'+esc(t[1])+'</strong><small>'+esc(t[4])+'</small></article>').join("")+'</div>'+
         '<div class="admin-section-title admin-quick-heading"><div><span class="admin-panel-kicker">WORKSPACE SHORTCUTS</span><h3>Quick actions</h3><p>Open a school management area in one click.</p></div></div>'+
         '<div class="admin-quick-grid">'+quick.map(q=>'<button type="button" class="admin-quick-action '+q[3]+'" data-quick-section="'+q[1]+'"><span class="admin-quick-icon" aria-hidden="true">'+q[2]+'</span><span>'+q[0]+'</span><b aria-hidden="true">→</b></button>').join("")+'</div>'+
         '<div class="admin-overview-footer"><span class="admin-live-indicator"><i></i> Connected to protected school data</span><span>Last refreshed '+esc(new Date().toLocaleString("en-NG"))+'</span></div></div>';
       document.getElementById("refresh-overview").onclick=loadOverview;
+      document.getElementById("download-school-backup").onclick=()=>alert("The complete school backup export has not been connected yet. No backup has been created.");
       main.querySelectorAll("[data-quick-section]").forEach(b=>b.addEventListener("click",()=>openSection(b.dataset.quickSection)));
     }catch(e){
       main.innerHTML=card("Dashboard Overview",'<div class="portal-error"><strong>Live data could not be loaded.</strong><p>'+esc(e.message)+'</p><button class="btn navy-btn" id="retry-overview">Try again</button><p class="portal-muted">The dashboard could not retrieve its protected statistics. No sample figures are displayed.</p></div>');
