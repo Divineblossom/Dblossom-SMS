@@ -26,9 +26,12 @@ exports.handler=async event=>{
   if(event.httpMethod!=="GET")return json(405,{error:"Method not allowed."});
   const user=await userFrom(event);if(!await isAdmin(user))return json(401,{error:"Administrator session required."});
   const db=admin(),createdAt=new Date().toISOString(),entries=[],data={},tableStatus=[],storageStatus=[],warnings=[];
-  for(const t of TABLES){try{const r=await rows(db,t);data[t]=r;tableStatus.push({table:t,status:"exported",rows:r.length});}catch(e){tableStatus.push({table:t,status:"failed",error:e.message});warnings.push(e.message);}}
   let openapi=null;const url=String(process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||"").replace(/\/+$/,""),key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(url&&key){try{const r=await fetch(url+"/rest/v1/",{headers:{apikey:key,Authorization:"Bearer "+key,Accept:"application/openapi+json"}});if(!r.ok)throw new Error("HTTP "+r.status);openapi=await r.json();}catch(e){warnings.push("OpenAPI schema could not be exported: "+e.message);}}
+  const definitions=openapi?.definitions||openapi?.components?.schemas||{};
+  const discoveredTables=Object.entries(definitions).filter(([,v])=>v&&v.properties).map(([name])=>name);
+  const exportTables=discoveredTables.length?[...new Set(discoveredTables)]:TABLES;
+  for(const t of exportTables){try{const r=await rows(db,t);data[t]=r;tableStatus.push({table:t,status:"exported",rows:r.length});}catch(e){tableStatus.push({table:t,status:"failed",error:e.message});warnings.push(e.message);}}
   let buckets=[];try{const{data:b,error}=await db.storage.listBuckets();if(error)throw error;buckets=(b||[]).map(x=>x.name);}catch(e){warnings.push("Storage bucket inventory failed: "+e.message);buckets=FALLBACK_BUCKETS;}
   buckets=[...new Set([...buckets,...FALLBACK_BUCKETS])];const files=[];
   for(const b of buckets){try{const found=await listFiles(db,b);files.push(...found);storageStatus.push({bucket:b,status:"listed",files:found.length});}catch(e){storageStatus.push({bucket:b,status:"failed",error:e.message});warnings.push(e.message);}}
