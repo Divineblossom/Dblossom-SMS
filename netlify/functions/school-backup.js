@@ -6,6 +6,30 @@ const FALLBACK_BUCKETS=["student-passports","school-media","learning-materials"]
 const json=(statusCode,body)=>({statusCode,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"},body:JSON.stringify(body)});
 const safe=v=>String(v||"record").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,90)||"record";
 const pretty=v=>Buffer.from(JSON.stringify(v,null,2)+"\n","utf8");
+const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const label=v=>String(v||"").replace(/[_-]+/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/\b\w/g,c=>c.toUpperCase());
+function humanValue(v){
+ if(v===null||v===undefined||v==="")return '<span class="empty">Not provided</span>';
+ if(typeof v==="boolean")return v?"Yes":"No";
+ if(typeof v==="number")return esc(v);
+ if(typeof v==="string"){
+  if(/^https?:\/\/\S+$/i.test(v))return '<a href="'+esc(v)+'">'+esc(v)+'</a>';
+  const d=new Date(v);if(/^\d{4}-\d\d-\d\d(?:T.*)?$/.test(v)&&!Number.isNaN(d.getTime()))return esc(d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:v.includes("T")?"short":undefined}));
+  return esc(v);
+ }
+ if(Array.isArray(v)){
+  if(!v.length)return '<span class="empty">No records</span>';
+  if(v.every(x=>x===null||typeof x!=="object"))return '<ul>'+v.map(x=>'<li>'+humanValue(x)+'</li>').join("")+'</ul>';
+  const cols=[...new Set(v.flatMap(x=>x&&typeof x==="object"?Object.keys(x):["Value"]))];
+  return '<div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+esc(label(c))+'</th>').join("")+'</tr></thead><tbody>'+v.map(row=>'<tr>'+cols.map(c=>'<td>'+humanValue(row&&typeof row==="object"?row[c]:row)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+ }
+ if(typeof v==="object")return '<dl>'+Object.entries(v).map(([k,x])=>'<div class="field"><dt>'+esc(label(k))+'</dt><dd>'+humanValue(x)+'</dd></div>').join("")+'</dl>';
+ return esc(v);
+}
+function humanPage(title,value,school){
+ return Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#17243b;font:15px/1.55 Arial,sans-serif}.page{max-width:1100px;margin:32px auto;padding:0 18px}.top{background:#102b55;color:white;padding:24px 28px;border-radius:14px 14px 0 0}.top h1{margin:0 0 6px;font-size:25px}.top p{margin:0;color:#d7e4fa}.content{background:white;padding:24px 28px;border:1px solid #dce4ef;border-radius:0 0 14px 14px}.field{padding:12px 0;border-bottom:1px solid #e8edf4}.field:last-child{border:0}dt{font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#60718b;margin-bottom:4px}dd{margin:0;overflow-wrap:anywhere}.table-wrap{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 12px;border:1px solid #e0e7f0;vertical-align:top}th{background:#edf3fa;color:#1c3558}tr:nth-child(even){background:#fafcff}ul{padding-left:22px}.empty{color:#8b96a8;font-style:italic}a{color:#1757a6;overflow-wrap:anywhere}.footer{color:#718096;font-size:12px;margin:18px 2px}@media print{body{background:white}.page{max-width:none;margin:0;padding:0}.top,.content{border-radius:0}.table-wrap{overflow:visible}a{color:inherit;text-decoration:none}}</style></head><body><main class="page"><header class="top"><h1>'+esc(title)+'</h1><p>'+esc(school||"Divine Blossom Model Private School")+'</p></header><section class="content">'+humanValue(value)+'</section><p class="footer">School records export • Open this file in any web browser. Use Print → Save as PDF for a printable copy.</p></main></body></html>',"utf8");
+}
+const addHuman=(name,title,value)=>entries.push({name:name.replace(/\.json$/i,".html"),data:humanPage(title,value)});
 const crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
 function crc32(b){let c=0xffffffff;for(const x of b)c=crcTable[(c^x)&255]^(c>>>8);return(c^0xffffffff)>>>0;}
 function zip(entries){
@@ -38,9 +62,36 @@ exports.handler=async event=>{
   let bytes=0;
   for(let i=0;i<files.length;i+=8){await Promise.all(files.slice(i,i+8).map(async f=>{try{const{data:blob,error}=await db.storage.from(f.bucket).download(f.path);if(error)throw error;const buf=Buffer.from(await blob.arrayBuffer());if(buf.length>MAX_FILE)throw new Error("File exceeds 26 MB safety limit");bytes+=buf.length;if(bytes>MAX_TOTAL)throw new Error("180 MB total storage safety limit reached");f.archivePath="02_SUPABASE_RESTORE/storage/"+safe(f.bucket)+"/"+f.path.split("/").map(safe).join("/");f.bytes=buf.length;entries.push({name:f.archivePath,data:buf});}catch(e){f.downloadError=e.message;warnings.push("Storage "+f.bucket+"/"+f.path+": "+e.message);}}));}
   const profiles=new Map((data.profiles||[]).map(x=>[String(x.id),x]));
-  for(const s of data.students||[]){const p=folder("Students",s),studentDocs=related(data.student_documents||[],"student_id",s.id);entries.push({name:p+"/PROFILE.json",data:pretty({student:s,linkedProfile:profiles.get(String(s.profile_id))||null})},{name:p+"/RESULTS.json",data:pretty(related(data.results||[],"student_id",s.id))},{name:p+"/ATTENDANCE.json",data:pretty(related(data.attendance||[],"student_id",s.id))},{name:p+"/DOCUMENTS.json",data:pretty(studentDocs)},{name:p+"/SUBJECTS_AND_PROMOTIONS.json",data:pretty({assignments:related(data.student_subject_assignments||[],"student_id",s.id),exclusions:related(data.student_subject_exclusions||[],"student_id",s.id),promotions:related(data.student_promotions||[],"student_id",s.id)})},{name:p+"/FINANCIAL_RECORDS.json",data:pretty({invoices:related(data.fee_invoices||[],"student_id",s.id),payments:related(data.fee_payments||[],"student_id",s.id),resultAccessPayments:related(data.result_access_payments||[],"student_id",s.id),resultAccessGrants:related(data.result_access_grants||[],"student_id",s.id)})});const photoFile=files.find(x=>x.bucket==="student-passports"&&x.path===s.passport_photo_path&&x.archivePath);if(photoFile)photoFile.copyTo=p+"/PHOTOGRAPH"+ext(photoFile.path);for(const doc of studentDocs){for(const f of files){if(!f.archivePath)continue;const referencesFile=Object.values(doc||{}).some(v=>typeof v==="string"&&v.includes(f.path));if(referencesFile)f.copyTo=p+"/Documents/"+safe(f.path.split("/").pop());}}}
-  for(const t of data.teachers||[]){const p=folder("Teachers",t);entries.push({name:p+"/PROFILE.json",data:pretty({teacher:t,linkedProfile:profiles.get(String(t.profile_id))||null})},{name:p+"/ASSIGNMENTS.json",data:pretty(related(data.teacher_assignments||[],"teacher_id",t.id))},{name:p+"/LESSON_PLANS.json",data:pretty(related(data.lesson_plans||[],"teacher_id",t.id))},{name:p+"/LEARNING_MATERIALS.json",data:pretty(related(data.learning_materials||[],"teacher_id",t.id))});}
-  for(const pRow of data.parent_profiles||[]){const p=folder("Parents",pRow);const childLinks=related(data.parent_student_links||[],"parent_id",pRow.id);entries.push({name:p+"/PROFILE.json",data:pretty({parent:pRow,linkedProfile:profiles.get(String(pRow.profile_id))||null})},{name:p+"/CHILD_LINKS.json",data:pretty(childLinks)},{name:p+"/CHILDREN.json",data:pretty(childLinks.map(link=>({relationship:link.relationship,student:(data.students||[]).find(st=>String(st.id)===String(link.student_id))||null})))},{name:p+"/MESSAGES.json",data:pretty(related(data.parent_messages||[],"parent_id",pRow.id))},{name:p+"/NOTIFICATIONS.json",data:pretty(related(data.parent_notifications||[],"parent_id",pRow.id))});}
+  const humanFiles=[];
+  for(const student of data.students||[]){
+   const p=folder("Students",student),docs=related(data.student_documents||[],"student_id",student.id);
+   const child={student,linkedProfile:profiles.get(String(student.profile_id))||null};
+   const filesForStudent=[
+    ["PROFILE.json","Student Profile",child],
+    ["RESULTS.json","Academic Results",related(data.results||[],"student_id",student.id)],
+    ["ATTENDANCE.json","Attendance Record",related(data.attendance||[],"student_id",student.id)],
+    ["DOCUMENTS.json","Student Documents",docs],
+    ["SUBJECTS_AND_PROMOTIONS.json","Subjects And Promotions",{assignments:related(data.student_subject_assignments||[],"student_id",student.id),exclusions:related(data.student_subject_exclusions||[],"student_id",student.id),promotions:related(data.student_promotions||[],"student_id",student.id)}],
+    ["FINANCIAL_RECORDS.json","Financial Records",{invoices:related(data.fee_invoices||[],"student_id",student.id),payments:related(data.fee_payments||[],"student_id",student.id),resultAccessPayments:related(data.result_access_payments||[],"student_id",student.id),resultAccessGrants:related(data.result_access_grants||[],"student_id",student.id)}]
+   ];
+   for(const[file,title,value]of filesForStudent){const name=p+"/"+file;addHuman(name,title,value);humanFiles.push(name.replace(/\.json$/i,".html"));}
+   const photo=files.find(x=>x.bucket==="student-passports"&&x.path===student.passport_photo_path&&x.archivePath);if(photo)photo.copyTo=p+"/PHOTOGRAPH"+ext(photo.path);
+   for(const doc of docs)for(const f of files){if(f.archivePath&&Object.values(doc||{}).some(v=>typeof v==="string"&&v.includes(f.path)))f.copyTo=p+"/Documents/"+safe(f.path.split("/").pop());}
+  }
+  for(const teacher of data.teachers||[]){
+   const p=folder("Teachers",teacher);
+   for(const[file,title,value]of [["PROFILE.json","Teacher Profile",{teacher,linkedProfile:profiles.get(String(teacher.profile_id))||null}],["ASSIGNMENTS.json","Teaching Assignments",related(data.teacher_assignments||[],"teacher_id",teacher.id)],["LESSON_PLANS.json","Lesson Plans",related(data.lesson_plans||[],"teacher_id",teacher.id)],["LEARNING_MATERIALS.json","Learning Materials",related(data.learning_materials||[],"teacher_id",teacher.id)]]){
+    const name=p+"/"+file;addHuman(name,title,value);humanFiles.push(name.replace(/\.json$/i,".html"));
+   }
+  }
+  for(const parent of data.parent_profiles||[]){
+   const p=folder("Parents",parent),links=related(data.parent_student_links||[],"parent_id",parent.id);
+   const children=links.map(link=>({relationship:link.relationship,student:(data.students||[]).find(st=>String(st.id)===String(link.student_id))||null}));
+   for(const[file,title,value]of [["PROFILE.json","Parent Profile",{parent,linkedProfile:profiles.get(String(parent.profile_id))||null}],["CHILD_LINKS.json","Child Links",links],["CHILDREN.json","Children",children],["MESSAGES.json","Parent Messages",related(data.parent_messages||[],"parent_id",parent.id)],["NOTIFICATIONS.json","Parent Notifications",related(data.parent_notifications||[],"parent_id",parent.id)]]){
+    const name=p+"/"+file;addHuman(name,title,value);humanFiles.push(name.replace(/\.json$/i,".html"));
+   }
+  }
+  entries.push({name:"01_HUMAN_READABLE/INDEX.html",data:humanPage("School Records Index",{students:(data.students||[]).map(x=>({name:x.full_name||x.name||"Student",folder:folder("Students",x)})),teachers:(data.teachers||[]).map(x=>({name:x.full_name||x.name||"Teacher",folder:folder("Teachers",x)})),parents:(data.parent_profiles||[]).map(x=>({name:x.full_name||x.name||"Parent",folder:folder("Parents",x)})),recordFiles:humanFiles.length},"Divine Blossom Model Private School")});
   for(const group of [{kind:"Teachers",rows:data.teachers||[]},{kind:"Parents",rows:data.parent_profiles||[]}])for(const person of group.rows){const profileId=String(person.profile_id||"");if(!profileId)continue;const photoFile=files.find(x=>x.path.startsWith(profileId+"/")&&x.archivePath);if(photoFile)photoFile.copyTo=folder(group.kind,person)+"/PHOTOGRAPH"+ext(photoFile.path);}
   for(const f of files){if(f.copyTo&&f.archivePath){const found=entries.find(x=>x.name===f.archivePath);if(found)entries.push({name:f.copyTo,data:found.data});}}
   for(const[t,r]of Object.entries(data))entries.push({name:"02_SUPABASE_RESTORE/database/tables/"+t+".json",data:pretty(r)});
