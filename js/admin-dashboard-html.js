@@ -80,7 +80,8 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
       document.getElementById("refresh-overview").onclick=loadOverview;
       const backupButton=document.getElementById("download-school-backup");
       let preparedSchoolBackup=null,backupPreparationError=null,backupPreparationPromise=null;
-      backupButton.disabled=true;backupButton.textContent="Preparing in background…";
+      // Keep the control looking and behaving like a normal download button.
+      // The archive is prepared silently while the dashboard is open.
       const prepareSchoolBackup=()=>{
         if(backupPreparationPromise)return backupPreparationPromise;
         backupPreparationPromise=(async()=>{
@@ -90,28 +91,30 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
             if(!response.ok||contentType.includes("application/json")){let result={};try{result=await response.json();}catch{}throw new Error(result.error||("Backup preparation failed (HTTP "+response.status+")."));}
             const blob=await response.blob();if(!blob.size)throw new Error("The backup service returned an empty file.");
             preparedSchoolBackup={blob,complete:response.headers.get("x-backup-complete")==="true",warnings:response.headers.get("x-backup-warning-count")||"0",preparedAt:Date.now()};
-            backupPreparationError=null;backupButton.disabled=false;backupButton.textContent="⇩ Download Backup";
+            backupPreparationError=null;
             return preparedSchoolBackup;
           }catch(error){
-            backupPreparationError=error;backupPreparationPromise=null;backupButton.disabled=false;backupButton.textContent="↻ Retry Backup Preparation";
-            backupButton.title=error.message||"Backup preparation failed";
+            backupPreparationError=error;backupPreparationPromise=null;
             return null;
           }
         })();
         return backupPreparationPromise;
       };
-      backupButton.onclick=()=>{
-        if(preparedSchoolBackup){
-          const url=URL.createObjectURL(preparedSchoolBackup.blob),link=document.createElement("a");
-          link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();
-          setTimeout(()=>URL.revokeObjectURL(url),60000);
-          if(!preparedSchoolBackup.complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open 02_SUPABASE_RESTORE/BACKUP_MANIFEST.json and review its warnings. Warning count: "+preparedSchoolBackup.warnings+".");
+      const downloadPreparedBackup=async()=>{
+        const backup=preparedSchoolBackup||await prepareSchoolBackup();
+        if(!backup){
+          alert("The backup could not be prepared. Please try again. "+(backupPreparationError?.message||""));
           return;
         }
-        if(backupPreparationError){backupButton.disabled=true;backupButton.textContent="Preparing in background…";prepareSchoolBackup();}
+        const url=URL.createObjectURL(backup.blob),link=document.createElement("a");
+        link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        if(!backup.complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open 02_SUPABASE_RESTORE/BACKUP_MANIFEST.json and review its warnings. Warning count: "+backup.warnings+".");
       };
-      // Prepare the archive as soon as the administrator overview is rendered,
-      // not after the administrator clicks Download.
+      backupButton.disabled=false;
+      backupButton.textContent="⇩ Download Backup";
+      backupButton.onclick=downloadPreparedBackup;
+      // Start preparing immediately, without exposing preparation status in the UI.
       prepareSchoolBackup();
       main.querySelectorAll("[data-quick-section]").forEach(b=>b.addEventListener("click",()=>openSection(b.dataset.quickSection)));
     }catch(e){
