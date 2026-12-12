@@ -83,12 +83,13 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
         if(backupButton.disabled)return;
         const original=backupButton.textContent;backupButton.disabled=true;backupButton.textContent="Preparing backup…";
         try{
-          const response=await fetch("/api/school-backup",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
-          let result={};try{result=await response.json();}catch{}
-          if(!response.ok)throw new Error(result.error||("Backup failed (HTTP "+response.status+")."));
-          if(!result.downloadUrl)throw new Error("The backup service did not return a download link.");
-          const link=document.createElement("a");link.href=result.downloadUrl;link.download=result.fileName||"DIVINE_BLOSSOM_BACKUP.zip";link.rel="noopener";document.body.appendChild(link);link.click();link.remove();
-          if(!result.complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open BACKUP_MANIFEST.json inside the ZIP and review the warnings before relying on it. Warning count: "+(result.warningCount||0)+".");
+          const response=await fetch("/api/school-backup",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/zip, application/json"}});
+          const contentType=response.headers.get("content-type")||"";
+          if(!response.ok||contentType.includes("application/json")){let result={};try{result=await response.json();}catch{}throw new Error(result.error||("Backup failed (HTTP "+response.status+")."));}
+          const blob=await response.blob();if(!blob.size)throw new Error("The backup service returned an empty file.");
+          const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          const complete=response.headers.get("x-backup-complete")==="true",warnings=response.headers.get("x-backup-warning-count")||"0";
+          if(!complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open BACKUP_MANIFEST.json inside the ZIP and review the warnings before relying on it. Warning count: "+warnings+".");
         }catch(error){alert("Backup could not be downloaded: "+error.message);}
         finally{backupButton.disabled=false;backupButton.textContent=original;}
       };
