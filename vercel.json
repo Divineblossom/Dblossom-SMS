@@ -5,7 +5,7 @@
   "outputDirectory": ".",
   "functions": {
     "api/[name].js": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "includeFiles": "{netlify/functions/**,supabase/migrations/**,supabase/backup/**}"
     }
   },
