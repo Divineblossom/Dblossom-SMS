@@ -8,27 +8,36 @@ const safe=v=>String(v||"record").normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,
 const pretty=v=>Buffer.from(JSON.stringify(v,null,2)+"\n","utf8");
 const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const label=v=>String(v||"").replace(/[_-]+/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/\b\w/g,c=>c.toUpperCase());
+const HIDDEN_HUMAN_FIELDS=/^(id|.*_id|.*Id|uuid|created_at|updated_at|deleted_at|created_by|updated_by|auth_user|user_id|metadata|raw|payload|bucket|storage_path)$/i;
+const UUID_VALUE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function humanValue(v){
  if(v===null||v===undefined||v==="")return '<span class="empty">Not provided</span>';
  if(typeof v==="boolean")return v?"Yes":"No";
  if(typeof v==="number")return esc(v);
  if(typeof v==="string"){
-  if(/^https?:\/\/\S+$/i.test(v))return '<a href="'+esc(v)+'">'+esc(v)+'</a>';
+  if(UUID_VALUE.test(v))return '<span class="empty">Available in secure system records</span>';
+  if(/^https?:\/\/\S+$/i.test(v))return '<a href="'+esc(v)+'" target="_blank" rel="noopener">Open link</a>';
   if(/^(Students|Teachers|Parents)\/.+\/PROFILE\.html$/i.test(v))return '<a href="'+esc(v)+'">Open profile</a>';
   const d=new Date(v);if(/^\d{4}-\d\d-\d\d(?:T.*)?$/.test(v)&&!Number.isNaN(d.getTime()))return esc(d.toLocaleString("en-GB",{dateStyle:"medium",timeStyle:v.includes("T")?"short":undefined}));
   return esc(v);
  }
  if(Array.isArray(v)){
-  if(!v.length)return '<span class="empty">No records</span>';
+  if(!v.length)return '<span class="empty">No records available</span>';
   if(v.every(x=>x===null||typeof x!=="object"))return '<ul>'+v.map(x=>'<li>'+humanValue(x)+'</li>').join("")+'</ul>';
-  const cols=[...new Set(v.flatMap(x=>x&&typeof x==="object"?Object.keys(x):["Value"]))];
-  return '<div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+esc(label(c))+'</th>').join("")+'</tr></thead><tbody>'+v.map(row=>'<tr>'+cols.map(c=>'<td>'+humanValue(row&&typeof row==="object"?row[c]:row)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+  const clean=v.map(x=>x&&typeof x==="object"?Object.fromEntries(Object.entries(x).filter(([k])=>!HIDDEN_HUMAN_FIELDS.test(k))):{Value:x});
+  const cols=[...new Set(clean.flatMap(x=>Object.keys(x)))];
+  if(!cols.length)return '<span class="empty">No readable details available</span>';
+  return '<div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+esc(label(c))+'</th>').join("")+'</tr></thead><tbody>'+clean.map(row=>'<tr>'+cols.map(c=>'<td>'+humanValue(row[c])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
  }
- if(typeof v==="object")return '<dl>'+Object.entries(v).map(([k,x])=>'<div class="field"><dt>'+esc(label(k))+'</dt><dd>'+humanValue(x)+'</dd></div>').join("")+'</dl>';
+ if(typeof v==="object"){
+  const fields=Object.entries(v).filter(([k])=>!HIDDEN_HUMAN_FIELDS.test(k));
+  if(!fields.length)return '<span class="empty">No readable details available</span>';
+  return '<dl>'+fields.map(([k,x])=>'<div class="field"><dt>'+esc(label(k))+'</dt><dd>'+humanValue(x)+'</dd></div>').join("")+'</dl>';
+ }
  return esc(v);
 }
 function humanPage(title,value,school,photoPath){
- return Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#17243b;font:15px/1.55 Arial,sans-serif}.page{max-width:1100px;margin:32px auto;padding:0 18px}.top{background:#102b55;color:white;padding:24px 28px;border-radius:14px 14px 0 0}.top h1{margin:0 0 6px;font-size:25px}.top p{margin:0;color:#d7e4fa}.content{background:white;padding:24px 28px;border:1px solid #dce4ef;border-radius:0 0 14px 14px}.student-photo{display:flex;justify-content:center;margin:0 0 22px}.student-photo img{width:170px;height:200px;object-fit:cover;border:5px solid #edf3fa;border-radius:12px;box-shadow:0 4px 16px #102b5522}.field{padding:12px 0;border-bottom:1px solid #e8edf4}.field:last-child{border:0}dt{font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#60718b;margin-bottom:4px}dd{margin:0;overflow-wrap:anywhere}.table-wrap{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 12px;border:1px solid #e0e7f0;vertical-align:top}th{background:#edf3fa;color:#1c3558}tr:nth-child(even){background:#fafcff}ul{padding-left:22px}.empty{color:#8b96a8;font-style:italic}a{color:#1757a6;overflow-wrap:anywhere}.footer{color:#718096;font-size:12px;margin:18px 2px}@media print{body{background:white}.page{max-width:none;margin:0;padding:0}.top,.content{border-radius:0}.table-wrap{overflow:visible}a{color:inherit;text-decoration:none}}</style></head><body><main class="page"><header class="top"><h1>'+esc(title)+'</h1><p>'+esc(school||"Divine Blossom Model Private School")+'</p></header><section class="content">'+humanValue(value)+'</section><p class="footer">School records export • Open this file in any web browser. Use Print → Save as PDF for a printable copy.</p></main></body></html>',"utf8");
+ return Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#17243b;font:15px/1.55 Arial,sans-serif}.page{max-width:1100px;margin:32px auto;padding:0 18px}.top{background:#102b55;color:white;padding:24px 28px;border-radius:14px 14px 0 0}.top h1{margin:0 0 6px;font-size:25px}.top p{margin:0;color:#d7e4fa}.content{background:white;padding:24px 28px;border:1px solid #dce4ef;border-radius:0 0 14px 14px}.student-photo{display:flex;justify-content:center;margin:0 0 22px}.student-photo img{width:170px;height:200px;object-fit:cover;border:5px solid #edf3fa;border-radius:12px;box-shadow:0 4px 16px #102b5522}.field{padding:12px 0;border-bottom:1px solid #e8edf4}.field:last-child{border:0}dt{font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;color:#60718b;margin-bottom:4px}dd{margin:0;overflow-wrap:anywhere}.table-wrap{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:10px 12px;border:1px solid #e0e7f0;vertical-align:top}th{background:#edf3fa;color:#1c3558}tr:nth-child(even){background:#fafcff}ul{padding-left:22px}.empty{color:#8b96a8;font-style:italic}a{color:#1757a6;overflow-wrap:anywhere}.footer{color:#718096;font-size:12px;margin:18px 2px}@media print{body{background:white}.page{max-width:none;margin:0;padding:0}.top,.content{border-radius:0}.table-wrap{overflow:visible}a{color:inherit;text-decoration:none}}</style></head><body><main class="page"><header class="top"><h1>'+esc(title)+'</h1><p>'+esc(school||"Divine Blossom Model Private School")+'</p></header><section class="content">'+(photoPath?'<div class="student-photo"><img src="./'+esc(photoPath)+'" alt="Student photograph"></div>':"")+humanValue(value)+'</section><p class="footer">School records export • Open this file in any web browser. Use Print → Save as PDF for a printable copy.</p></main></body></html>',"utf8");
 }
 const addHuman=(targetEntries,name,title,value,photoPath)=>targetEntries.push({name:name.replace(/\.json$/i,".html"),data:humanPage(title,value,undefined,photoPath)});
 const crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
@@ -45,7 +54,7 @@ async function rows(db,table){const out=[];for(let from=0;from<MAX_ROWS;from+=10
 async function listFiles(db,bucket){const out=[],seen=new Set();async function walk(dir){if(out.length>=MAX_FILES)throw new Error("Storage file safety limit reached in "+bucket);if(seen.has(dir))return;seen.add(dir);for(let offset=0;offset<10000;offset+=100){const{data,error}=await db.storage.from(bucket).list(dir,{limit:100,offset,sortBy:{column:"name",order:"asc"}});if(error)throw new Error(bucket+"/"+dir+": "+error.message);const items=data||[];for(const x of items){if(x.id===null||(!x.metadata&&!x.id)){await walk(dir?dir+"/"+x.name:x.name);}else{out.push({bucket,path:dir?dir+"/"+x.name:x.name,metadata:x.metadata||{}});if(out.length>=MAX_FILES)throw new Error("Storage file safety limit reached in "+bucket);}}if(items.length<100)break;}}await walk("");return out;}
 const related=(data,key,id)=>data.filter(x=>String(x[key]||"")===String(id));
 const ext=p=>(String(p||"").match(/\.[a-z0-9]{2,8}$/i)||[])[0]||".bin";
-const folder=(kind,row)=>"01_HUMAN_READABLE/"+kind+"/"+safe(row.full_name||row.name||row.email)+"_"+safe(row.id);
+const folder=(kind,row)=>"01_HUMAN_READABLE/"+kind+"/"+safe(row.full_name||row.name||row.email||"Unnamed "+kind.slice(0,-1))+(row.admission_number?"_"+safe(row.admission_number):"");
 exports.handler=async event=>{
  try{
   if(event.httpMethod!=="GET")return json(405,{error:"Method not allowed."});
