@@ -78,7 +78,20 @@ import{buildResultReport,resultReportStyles,printResultReport,downloadResultRepo
         '<div class="admin-quick-grid">'+quick.map(q=>'<button type="button" class="admin-quick-action '+q[3]+'" data-quick-section="'+q[1]+'"><span class="admin-quick-icon" aria-hidden="true">'+q[2]+'</span><span>'+q[0]+'</span><b aria-hidden="true">→</b></button>').join("")+'</div>'+
         '<div class="admin-overview-footer"><span class="admin-live-indicator"><i></i> Connected to protected school data</span><span>Last refreshed '+esc(new Date().toLocaleString("en-NG"))+'</span></div></div>';
       document.getElementById("refresh-overview").onclick=loadOverview;
-      document.getElementById("download-school-backup").onclick=()=>alert("The complete school backup export has not been connected yet. No backup has been created.");
+      const backupButton=document.getElementById("download-school-backup");
+      backupButton.onclick=async()=>{
+        if(backupButton.disabled)return;
+        const original=backupButton.textContent;backupButton.disabled=true;backupButton.textContent="Preparing backup…";
+        try{
+          const response=await fetch("/api/school-backup",{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/zip, application/json"}});
+          if(!response.ok){let message="Backup failed (HTTP "+response.status+").";try{const body=await response.json();message=body.error||message;}catch{}throw new Error(message);}
+          const blob=await response.blob();if(!blob.size)throw new Error("The backup service returned an empty file.");
+          const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="DIVINE_BLOSSOM_BACKUP.zip";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          const complete=response.headers.get("x-backup-complete")==="true",warnings=response.headers.get("x-backup-warning-count")||"0";
+          if(!complete)alert("The backup ZIP was downloaded, but the manifest reports incomplete items. Open BACKUP_MANIFEST.json inside the ZIP and review the warnings before relying on it. Warning count: "+warnings+".");
+        }catch(error){alert("Backup could not be downloaded: "+error.message);}
+        finally{backupButton.disabled=false;backupButton.textContent=original;}
+      };
       main.querySelectorAll("[data-quick-section]").forEach(b=>b.addEventListener("click",()=>openSection(b.dataset.quickSection)));
     }catch(e){
       main.innerHTML=card("Dashboard Overview",'<div class="portal-error"><strong>Live data could not be loaded.</strong><p>'+esc(e.message)+'</p><button class="btn navy-btn" id="retry-overview">Try again</button><p class="portal-muted">The dashboard could not retrieve its protected statistics. No sample figures are displayed.</p></div>');
