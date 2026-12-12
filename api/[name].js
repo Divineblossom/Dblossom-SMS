@@ -19,7 +19,8 @@ const routes = {
   "paystack-webhook": () => require("../netlify/functions/paystack-webhook.js"),
   "portal-login": () => require("../netlify/functions/portal-login.js"),
   "teacher-records": () => require("../netlify/functions/teacher-records.js"),
-  "supabase-health": () => require("../netlify/functions/supabase-health.js")
+  "supabase-health": () => require("../netlify/functions/supabase-health.js"),
+  "school-backup": () => require("../netlify/functions/school-backup.js")
 };
 
 const MAX_BODY = 4 * 1024 * 1024;
@@ -88,7 +89,7 @@ module.exports = async function handler(req, res) {
     if (!res.getHeader("Content-Type")) {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
     }
-    res.end(result?.body ?? "");
+    res.end(result?.isBase64Encoded ? Buffer.from(result.body || "", "base64") : (result?.body ?? ""));
   } catch (error) {
     console.error("Vercel API route " + name + " failed:", error);
     send(res, error?.status || 500, {
