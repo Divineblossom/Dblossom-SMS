@@ -76,6 +76,11 @@ async function api(req,res,pathname,query){
       headers["content-type"]="application/json; charset=utf-8";
 
     res.writeHead(out?.statusCode||200,headers);
+    if(out?.isBase64Encoded){
+      res.write(Buffer.from(out.body||"","base64"));
+      res.end();
+      return;
+    }
     res.end(out?.body??"");
   }catch(e){
     console.error("Local API error:",pathname,e);
