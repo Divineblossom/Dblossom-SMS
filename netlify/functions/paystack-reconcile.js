@@ -9,10 +9,12 @@ exports.handler=async event=>{
   if(role==="student"){const{data,error}=await db.from("students").select("id").eq("profile_id",user.id);if(error)throw error;studentIds=(data||[]).map(x=>x.id)}
   else{const{data:parent,error}=await db.from("parent_profiles").select("id").eq("profile_id",user.id).maybeSingle();if(error)throw error;if(parent){const{data,error:le}=await db.from("parent_student_links").select("student_id").eq("parent_id",parent.id);if(le)throw le;studentIds=(data||[]).map(x=>x.student_id)}}
   if(!studentIds.length)return json(200,{data:{checked:0,released:0}});
-  const{data:payments,error}=await db.from("result_access_payments").select("id,student_id,term_id,reference,amount_kobo,currency,status,paystack_status,payer_name,payer_email").in("student_id",studentIds).eq("status","initialized").eq("paystack_status","success").order("created_at",{ascending:false}).limit(30);if(error)throw error;
+  const{data:payments,error}=await db.from("result_access_payments").select("id,student_id,term_id,reference,amount_kobo,currency,status,paystack_status,payer_name,payer_email").in("student_id",studentIds).in("status",["initialized","pending","failed","success"]).order("created_at",{ascending:false}).limit(50);if(error)throw error;
   const secret=process.env.PAYSTACK_SECRET_KEY;if(!secret)return json(503,{error:"Payment verification is not configured."});
   let released=0;
   for(const p of payments||[]){
+   const candidate=["initialized","pending","success"].includes(String(p.status||""))||["success","authorization_expired"].includes(String(p.paystack_status||""));if(!candidate)continue;
+   const{data:existingGrant,error:existingGrantError}=await db.from("result_access_grants").select("id").eq("student_id",p.student_id).eq("term_id",p.term_id).maybeSingle();if(existingGrantError)throw existingGrantError;if(existingGrant)continue;
    const response=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(p.reference),{headers:{Authorization:"Bearer "+secret}});
    const payload=await response.json().catch(()=>({})),t=payload.data||{};
    const meta=t.metadata&&typeof t.metadata==="object"?t.metadata:{};
